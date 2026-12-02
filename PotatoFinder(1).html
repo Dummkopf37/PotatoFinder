@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="x-ua-compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PotatoFinder</title>
+<hta:application id="app" applicationname="PotatoFinder" border="thick" maximizebutton="yes" singleinstance="yes">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1f1a16;color:#efe4d2;font:14px/1.45 "Segoe UI",Tahoma,sans-serif}
+header{padding:16px 22px;background:#2c2520;border-bottom:3px solid #e0b44c;overflow:hidden}
+h1{margin:0;font:bold 26px Georgia,serif;color:#e0b44c;float:left}
+header p{margin:6px 0 0 18px;float:left;color:#bfae95}
+#net{float:right;margin-top:6px;padding:3px 10px;border-radius:12px;font-size:12px}
+.on{background:#3d5a2e;color:#d6f0c2}.off{background:#6b2f26;color:#ffd9d2}
+#wrap{display:-ms-flexbox;display:flex;-ms-flex-wrap:wrap;flex-wrap:wrap;padding:14px}
+aside{width:310px;padding:0 14px 14px 0}
+main{-ms-flex:1;flex:1;min-width:300px}
+.box{background:#2c2520;border:1px solid #453a30;padding:12px;margin-bottom:14px}
+.box h2{margin:0 0 8px;font:bold 15px Georgia,serif;color:#e0b44c}
+label{display:block;margin:8px 0 2px;color:#bfae95;font-size:12px}
+select,input[type=text],input[type=number]{width:100%;padding:6px;background:#1f1a16;color:#efe4d2;border:1px solid #5a4b3c;font:inherit}
+input[type=number]{width:48%}
+.chk{display:block;margin:8px 0 0;color:#efe4d2;font-size:13px}
+.chk input{margin-right:6px}
+select:focus,input:focus{outline:2px solid #7fb069}
+.card{background:#2c2520;border-left:5px solid #5a4b3c;padding:10px 14px;margin-bottom:10px}
+.card.s0{border-color:#b5483a}.card.s1{border-color:#e0b44c}.card.s2{border-color:#7fb069}
+.card h3{margin:0;font-size:16px}
+.tag{display:inline-block;margin-left:8px;padding:1px 8px;font-size:11px;background:#453a30;border-radius:10px;color:#e0b44c}
+.meta{color:#bfae95;font-size:12px;margin:3px 0}
+.req{font-size:12px;color:#9fb98f}
+.bad{color:#e88a7d}.mid{color:#e0b44c}
+a{color:#e0b44c}
+.links a{display:inline-block;margin:4px 6px 0 0;padding:5px 10px;background:#453a30;text-decoration:none}
+.links a:hover{background:#5a4b3c}
+.links.dis a{opacity:.4;pointer-events:none}
+#cnt{margin:0 0 10px;color:#bfae95}
+small{color:#bfae95}
+@media(max-width:700px){aside{width:100%;padding-right:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>PotatoFinder</h1><p>Игры и программы для слабых и средних ПК</p>
+<span id="net" class="on">онлайн</span>
+</header>
+<div id="wrap">
+<aside>
+<div class="box">
+<h2>Мой компьютер</h2>
+<label>Процессор</label>
+<select id="vend"><option value="intel">Intel</option><option value="amd">AMD</option></select>
+<label>Семейство</label><select id="fam"></select>
+<label>Модель (по желанию, для поиска в сети)</label>
+<input type="text" id="model" placeholder="например, i3-4005U или A6-9225">
+<label>Видеокарта</label><select id="gpu"></select>
+<label>Оперативная память</label><select id="ram"></select>
+<label class="chk"><input type="checkbox" id="usepc" checked>Подбирать под мой ПК</label>
+<label class="chk"><input type="checkbox" id="onlyfit">Скрыть то, что не потянет</label>
+</div>
+<div class="box">
+<h2>Фильтры</h2>
+<label>Поиск по названию</label><input type="text" id="q" placeholder="Terraria, VLC...">
+<label>Тип</label>
+<select id="typ"><option value="">Игры и программы</option><option value="g">Только игры</option><option value="a">Только программы</option></select>
+<label>Жанр</label><select id="genre"></select>
+<label>Категория</label><select id="cat"></select>
+<label>Год выхода</label>
+<input type="number" id="y1" placeholder="от" min="1980" max="2030"> <input type="number" id="y2" placeholder="до" min="1980" max="2030">
+<label>Сортировка</label>
+<select id="sort"><option value="n">По названию</option><option value="yd">Сначала новые</option><option value="ya">Сначала старые</option><option value="r">Сначала самые лёгкие</option></select>
+<label class="chk"><input type="checkbox" id="free">Только бесплатные</label>
+</div>
+</aside>
+<main>
+<p id="cnt"></p>
+<div id="list"></div>
+<div class="box">
+<h2>Искать в интернете</h2>
+<small id="qtxt"></small>
+<div class="links" id="links"></div>
+<small id="netnote"></small>
+</div>
+</main>
+</div>
+<script>
+// Формат: название|тип(g игра,a программа)|жанры|категория|год|CPU 1-4|RAM МБ|видео 0-3|бесплатно 1/0|описание
+var RAW=[
+"Terraria|g|Песочница,Приключение|Инди|2011|1|2048|0|0|2D-песочница: копай, строй, сражайся",
+"Stardew Valley|g|Симулятор,RPG|Инди|2016|1|2048|0|0|Уютная ферма и жизнь в деревне",
+"Minecraft (Java)|g|Песочница,Выживание|Песочницы|2011|2|4096|1|0|Кубический мир; с OptiFine идёт и на слабых",
+"Undertale|g|RPG,Приключение|Инди|2015|1|2048|0|0|Короткая RPG, где можно никого не убивать",
+"Hollow Knight|g|Платформер,Приключение|Инди|2017|1|4096|1|0|Большая метроидвания в мире жуков",
+"Celeste|g|Платформер|Инди|2018|1|2048|1|0|Сложный платформер про восхождение на гору",
+"Cuphead|g|Платформер,Шутер|Инди|2017|1|3072|1.5|0|Мультяшные боссы в стиле 1930-х",
+"Don't Starve|g|Выживание,Приключение|Инди|2013|1|2048|1|0|Выживание в мрачном рисованном мире",
+"Factorio|g|Стратегия,Симулятор|Современные лёгкие|2020|2|4096|1|0|Автоматизация заводов",
+"Doom (GZDoom + Freedoom)|g|Шутер|Классика|1993|1|512|0|1|Классический шутер на современном движке",
+"Counter-Strike 1.6|g|Шутер|Онлайн|2000|1|512|0|0|Легенда сетевых шутеров",
+"Half-Life|g|Шутер,Приключение|Классика|1998|1|512|0|0|Шутер, изменивший жанр",
+"Portal|g|Головоломка,Шутер|Классика|2007|1|2048|1|0|Головоломки с порталами",
+"Left 4 Dead 2|g|Шутер,Хоррор|Классика|2009|1|2048|1|0|Кооператив против зомби",
+"Team Fortress 2|g|Шутер|Онлайн|2007|1|2048|1|1|Командный шутер, бесплатный",
+"Among Us|g|Головоломка|Онлайн|2018|1|1024|0|0|Найди предателя на корабле",
+"Plants vs Zombies|g|Стратегия|Классика|2009|1|512|0|0|Защита сада от зомби",
+"Age of Empires II DE|g|Стратегия|Современные лёгкие|2019|2|4096|1|0|Классическая RTS в новой версии",
+"Heroes of Might and Magic III|g|Стратегия,RPG|Классика|1999|1|256|0|0|Пошаговая фэнтези-стратегия",
+"StarCraft (1998)|g|Стратегия|Классика|1998|1|512|0|1|Оригинал стал бесплатным",
+"Warcraft III|g|Стратегия|Классика|2002|1|512|0|0|RTS с элементами RPG",
+"Civilization V|g|Стратегия|Современные лёгкие|2010|2|4096|1|0|Пошаговая глобальная стратегия",
+"Project Zomboid|g|Выживание,Хоррор|Инди|2013|2|4096|1|0|Выживание в мире зомби, вид сверху",
+"Subnautica|g|Выживание,Приключение|Современные лёгкие|2018|2|4096|1.5|0|Выживание под водой чужой планеты",
+"Slay the Spire|g|Рогалик,Стратегия|Инди|2017|1|2048|0|0|Карточный рогалик",
+"Hades|g|Рогалик,Приключение|Инди|2020|2|4096|1.5|0|Побег из подземного мира",
+"Vampire Survivors|g|Рогалик|Инди|2022|1|2048|0|0|Выживание от орд монстров",
+"Dead Cells|g|Рогалик,Платформер|Инди|2018|1|2048|1|0|Динамичный рогалик-метроидвания",
+"Papers, Please|g|Головоломка,Симулятор|Инди|2013|1|512|0|0|Инспектор на границе",
+"Limbo|g|Платформер,Головоломка|Инди|2010|1|512|0|0|Чёрно-белый мрачный платформер",
+"Spelunky|g|Рогалик,Платформер|Инди|2012|1|1024|0|0|Пещеры, ловушки и сокровища",
+"RimWorld|g|Стратегия,Симулятор|Инди|2018|2|4096|1|0|Симулятор колонии на далёкой планете",
+"Oxygen Not Included|g|Симулятор,Выживание|Инди|2019|2|4096|1|0|Колония под землёй",
+"Fallout 2|g|RPG|Классика|1998|1|512|0|0|Постапокалиптическая RPG",
+"Fallout: New Vegas|g|RPG,Шутер|Классика|2010|2|2048|1|0|Открытый мир пустоши Мохаве",
+"Morrowind (OpenMW)|g|RPG|Классика|2002|1|1024|0|0|Огромная RPG с современным движком",
+"Skyrim|g|RPG,Приключение|Классика|2011|2|2048|1.5|0|Северный открытый мир",
+"GTA San Andreas|g|Приключение|Классика|2004|1|512|1|0|Криминальный открытый мир",
+"Trackmania Nations Forever|g|Гонки|Онлайн|2008|1|1024|1|1|Аркадные гонки, бесплатно",
+"SuperTuxKart|g|Гонки|Онлайн|2006|1|1024|1|1|Весёлые картинг-гонки",
+"Brawlhalla|g|Файтинг|Онлайн|2017|1|2048|1|1|Платформенный файтинг до 8 игроков",
+"Amnesia: The Dark Descent|g|Хоррор|Классика|2010|1|1024|1|0|Хоррор от первого лица",
+"SCP: Containment Breach|g|Хоррор|Инди|2012|1|1024|1|1|Побег из комплекса SCP",
+"Five Nights at Freddy's|g|Хоррор|Инди|2014|1|256|0|0|Выживание в пиццерии ночью",
+"OpenTTD|g|Симулятор,Стратегия|Классика|2004|1|512|0|1|Транспортная империя, бесплатно",
+"Mindustry|g|Стратегия|Инди|2019|1|2048|0|1|Заводы и башенная защита",
+"Firefox ESR 115|a|Браузер|Браузеры|2023|1|2048|0|1|Последняя ветка Firefox с поддержкой Windows 8.1",
+"Pale Moon|a|Браузер|Браузеры|2009|1|1024|0|1|Лёгкий браузер для старых ПК",
+"LibreOffice 24.2|a|Офис|Офис|2024|1|2048|0|1|Офисный пакет; новее 24.2 требует Windows 10",
+"AbiWord|a|Офис|Офис|1998|1|512|0|1|Очень лёгкий текстовый редактор",
+"SumatraPDF|a|Просмотр документов|Утилиты|2006|1|256|0|1|Быстрый просмотр PDF, DjVu, ePub",
+"Notepad++|a|Разработка|Разработка|2003|1|512|0|1|Редактор кода и текста",
+"VS Code 1.85|a|Разработка|Разработка|2023|2|4096|0|1|Последняя версия с поддержкой Windows 8.1",
+"VLC|a|Видео и звук|Видео и звук|2001|1|1024|0|1|Проигрывает почти любые форматы",
+"Audacity|a|Видео и звук|Видео и звук|2000|1|2048|0|1|Запись и правка звука",
+"IrfanView|a|Графика|Графика|1996|1|512|0|1|Быстрый просмотр и правка изображений",
+"Paint.NET 4.3|a|Графика|Графика|2004|1|2048|0|1|Лёгкий графический редактор",
+"GIMP 2.10|a|Графика|Графика|1996|2|4096|0|1|Мощный бесплатный растровый редактор",
+"Krita|a|Графика|Графика|2005|2|4096|1|1|Цифровая живопись",
+"7-Zip|a|Архиваторы|Утилиты|1999|1|128|0|1|Лёгкий архиватор",
+"Everything|a|Поиск файлов|Утилиты|2008|1|256|0|1|Мгновенный поиск файлов на диске",
+"Telegram Desktop|a|Общение|Общение|2013|1|1024|0|1|Мессенджер",
+"OBS Studio 27|a|Видео и звук|Видео и звук|2021|3|4096|1|1|Запись экрана и стримы; 28+ требует Windows 10",
+"Blender 3.x|a|3D-графика|Графика|2002|3|8192|2|1|3D-моделирование и анимация"
+];
+var D=[],i,p;
+for(i=0;i<RAW.length;i++){p=RAW[i].split("|");
+D.push({n:p[0],t:p[1],g:p[2].split(","),c:p[3],y:+p[4],cpu:+p[5],ram:+p[6],gpu:+p[7],f:+p[8],d:p[9]});}
+
+var $=function(x){return document.getElementById(x)};
+var FAM={intel:[["Atom / Celeron / Pentium / Core 2 Duo",1],["Core i3",2],["Core i5",3],["Core i7 / i9 / Ultra",4]],
+amd:[["E1 / E2 / A4 / A6 / Athlon / Sempron",1],["A8 / A10 / FX-4 / Ryzen 3",2],["Ryzen 5 / FX-8",3],["Ryzen 7 / 9",4]]};
+var GPU=[["Без видеокарты, очень старая встройка (Intel GMA, HD 2000-3000, Radeon HD 3000-6000)",0],
+["Без видеокарты, встроенная: Intel HD 4000-630 / UHD, Radeon R2-R5, Vega 3",1],
+["Без видеокарты, мощная встройка: Vega 8-11, Iris Xe, Radeon Graphics",1.5],
+["Слабая дискретная: GT 710-1030, GTX 750, RX 550",2],
+["Средняя дискретная: GTX 1050-1660, RX 570",3]];
+var RAMS=[2,4,6,8,12,16];
+var CPUN=["","слабый","средний","хороший","мощный"];
+var GPUN={"0":"не нужна","1":"встроенная","1.5":"мощная встройка","2":"слабая дискретная","3":"средняя дискретная"};
+var FIT=["Не потянет","На минималках","Пойдёт"];
+
+function opt(sel,val,txt){var o=document.createElement("option");o.value=val;o.appendChild(document.createTextNode(txt));sel.appendChild(o);}
+function fillFam(keep){var s=$("fam"),l=FAM[$("vend").value],k;s.innerHTML="";
+for(k=0;k<l.length;k++)opt(s,l[k][1],l[k][0]);s.value=keep||2;if(!s.value)s.selectedIndex=1;}
+for(i=0;i<GPU.length;i++)opt($("gpu"),GPU[i][1],GPU[i][0]);
+for(i=0;i<RAMS.length;i++)opt($("ram"),RAMS[i],RAMS[i]+" ГБ");
+function uniq(key){var o={},r=[],k,v,j;for(k=0;k<D.length;k++){v=key=="g"?D[k].g:[D[k].c];
+for(j=0;j<v.length;j++)if(!o[v[j]]){o[v[j]]=1;r.push(v[j]);}}return r.sort();}
+function fillList(id,all,items){var s=$(id),k;opt(s,"",all);for(k=0;k<items.length;k++)opt(s,items[k],items[k]);}
+fillList("genre","Все жанры",uniq("g"));fillList("cat","Все категории",uniq("c"));
+
+// сохранённые настройки
+$("vend").value="intel";fillFam(2);$("gpu").value=1;$("ram").value=4;
+try{var sv=JSON.parse(localStorage.getItem("potatofinder")||"null");
+if(sv){$("vend").value=sv.v;fillFam(sv.f);$("gpu").value=sv.g;$("ram").value=sv.r;$("model").value=sv.m||"";}}catch(e){}
+function save(){try{localStorage.setItem("potatofinder",JSON.stringify({v:$("vend").value,f:$("fam").value,g:$("gpu").value,r:$("ram").value,m:$("model").value}));}catch(e){}}
+
+function fit(x){var cd=+$("fam").value-x.cpu,gd=+$("gpu").value-x.gpu,rm=+$("ram").value*1024;
+if(cd<0||rm<x.ram||gd<-0.5)return 0;
+if(gd<0||rm<x.ram*1.5||(cd===0&&x.cpu>=2))return 1;return 2;}
+
+function render(){
+var q=$("q").value.toLowerCase(),t=$("typ").value,g=$("genre").value,c=$("cat").value,
+y1=parseInt($("y1").value,10),y2=parseInt($("y2").value,10),fr=$("free").checked,
+use=$("usepc").checked,hide=$("onlyfit").checked,res=[],k,x,f,h="";
+for(k=0;k<D.length;k++){x=D[k];
+if(t&&x.t!=t)continue;
+if(g&&x.g.indexOf(g)<0)continue;
+if(c&&x.c!=c)continue;
+if(y1&&x.y<y1)continue;if(y2&&x.y>y2)continue;
+if(fr&&!x.f)continue;
+if(q&&(x.n+" "+x.d+" "+x.g.join(" ")).toLowerCase().indexOf(q)<0)continue;
+f=use?fit(x):-1;if(use&&hide&&f===0)continue;
+res.push({x:x,f:f});}
+var s=$("sort").value;
+res.sort(function(a,b){
+if(s=="yd")return b.x.y-a.x.y;if(s=="ya")return a.x.y-b.x.y;
+if(s=="r"){var da=a.x.cpu*10+a.x.gpu*3+a.x.ram/1024,db=b.x.cpu*10+b.x.gpu*3+b.x.ram/1024;return da-db;}
+return a.x.n<b.x.n?-1:1;});
+for(k=0;k<res.length;k++){x=res[k].x;f=res[k].f;
+h+='<div class="card s'+(f<0?"":f)+'"><h3>'+x.n+'<span class="tag">'+(x.t=="g"?"игра":"программа")+'</span>'+(x.f?'<span class="tag">бесплатно</span>':'')+
+(f>=0?'<span class="tag '+(f===0?"bad":f==1?"mid":"")+'">'+FIT[f]+'</span>':'')+'</h3>'+
+'<div class="meta">'+x.y+' · '+x.g.join(", ")+' · '+x.c+'</div><div>'+x.d+'</div>'+
+'<div class="req">Минимум: процессор — '+CPUN[x.cpu]+', ОЗУ '+(x.ram>=1024?(x.ram/1024)+' ГБ':x.ram+' МБ')+', видео — '+GPUN[x.gpu]+'</div></div>';}
+$("list").innerHTML=h||'<div class="card">Ничего не найдено. Ослабьте фильтры или поищите в интернете ниже.</div>';
+$("cnt").innerHTML="Найдено: "+res.length+" из "+D.length+" <small>(требования примерные, проверяйте на странице игры)</small>";
+buildLinks();}
+
+function buildLinks(){
+var g=$("genre").value,qq=$("q").value,fam=$("fam").options[$("fam").selectedIndex].text,
+v=$("vend").value=="intel"?"Intel":"AMD",gi=+$("gpu").value,ram=$("ram").value,mdl=$("model").value;
+var w=(qq?qq+" ":"")+(g?g+" ":"")+($("typ").value=="a"?"программа":"игры")+" для слабых ПК "+
+(gi<=1.5?"без видеокарты ":"")+v+" "+(mdl||fam.split(" / ")[0])+" "+ram+" ГБ ОЗУ";
+$("qtxt").innerHTML="Запрос: "+w;
+var e=encodeURIComponent(w),st=encodeURIComponent((qq||g||"")+" low spec"),
+L=[["Google","https://www.google.com/search?q="+e],["Яндекс","https://yandex.ru/search/?text="+e],
+["YouTube (геймплей)","https://www.youtube.com/results?search_query="+encodeURIComponent((mdl||v)+" "+ram+"GB no graphics card gameplay")],
+["Steam","https://store.steampowered.com/search/?term="+st],["itch.io","https://itch.io/search?q="+st],
+["PCGamingWiki","https://www.pcgamingwiki.com/w/index.php?search="+encodeURIComponent(qq||g||"low end")]],
+h="",k;for(k=0;k<L.length;k++)h+='<a href="'+L[k][1]+'" target="_blank">'+L[k][0]+'</a>';
+$("links").innerHTML=h;net();}
+
+function net(){var on=navigator.onLine!==false,n=$("net");
+n.className=on?"on":"off";n.innerHTML=on?"онлайн":"нет интернета";
+$("links").className="links"+(on?"":" dis");
+$("netnote").innerHTML=on?"Ссылки откроются в браузере с готовым запросом под ваши характеристики.":"Для поиска в интернете нужно подключение. Локальная база работает и без него.";}
+
+var ids=["vend","fam","gpu","ram","model","usepc","onlyfit","q","typ","genre","cat","y1","y2","sort","free"],z;
+$("vend").onchange=function(){fillFam(2);save();render();};
+for(z=0;z<ids.length;z++){if(ids[z]=="vend")continue;
+$(ids[z]).onchange=$(ids[z]).oninput=function(){save();render();};}
+if(window.addEventListener){window.addEventListener("online",net);window.addEventListener("offline",net);}
+render();
+</script>
+</body>
+</html>
